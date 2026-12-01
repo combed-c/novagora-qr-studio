@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.DS_Store
+*.log
+*.local
+
+# Configuración local y notas internas de trabajo (no se publican)
+.claude/
+docs/

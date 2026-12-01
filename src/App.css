@@ -1,0 +1,54 @@
+/* Página: contenedor y título. El layout de la herramienta está en components/site.css. */
+
+.page {
+  min-height: 100svh;
+  padding: 0 var(--gutter);
+  overflow-x: clip;
+}
+
+.main {
+  display: grid;
+  gap: var(--sp-16);
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  padding-bottom: var(--sp-24);
+}
+
+.tool-wrap {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.tool-wrap:focus {
+  outline: none;
+}
+
+.page-title {
+  font-size: var(--fs-28);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+
+@media (max-width: 1199.98px) {
+  .main {
+    padding-bottom: 72px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .main {
+    gap: var(--sp-12);
+    padding-bottom: 56px;
+  }
+
+  .tool-wrap {
+    gap: var(--sp-3);
+  }
+
+  .page-title {
+    font-size: var(--fs-20);
+    line-height: var(--lh-heading);
+  }
+}

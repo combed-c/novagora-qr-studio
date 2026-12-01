@@ -1,0 +1,193 @@
+/*
+ * Design tokens — «la mesa de corte»
+ * Fuente de verdad: docs/design.md (§2). Ratios de contraste documentados allí.
+ *
+ * Fuentes (self-host vía Fontsource, importar en main.tsx):
+ *   import '@fontsource-variable/hanken-grotesk';          // latin + latin-ext
+ *   import '@fontsource/barlow-condensed/500.css';
+ *   import '@fontsource/barlow-condensed/600.css';
+ *
+ * Breakpoints (no utilizables en @media con var(); usar literales):
+ *   móvil        ≤ 767px   → @media (max-width: 767.98px)
+ *   intermedio   768–1023  → @media (min-width: 768px) and (max-width: 1023.98px)
+ *   escritorio   ≥ 1024px  → @media (min-width: 1024px)
+ */
+
+:root {
+  /* ---------- Color: superficies ---------- */
+  --c-paper: #e9ece8;          /* fondo de página */
+  --c-surface: #f7f8f5;        /* tarjetas, bandeja, FAQ */
+  --c-field: #e2e6e1;          /* inputs, track, segmented, dropzone, contenedor .tool */
+  --c-field-hover: #d7dcd6;
+  --c-fill: #a9c7ba;           /* relleno de slider */
+  --c-fill-hover: #97bbab;
+  --c-chip: #ffffff;           /* opción seleccionada, knob */
+
+  /* ---------- Color: texto y líneas ---------- */
+  --c-ink: #17212b;            /* 15.3:1 sobre surface */
+  --c-ink-2: #52606b;          /* 6.1:1 surface · 5.4:1 paper · 5.1:1 field */
+  --c-line: #d3d9d4;           /* separadores (decorativo) */
+  --c-line-strong: #6f7c74;    /* bordes de componente: 3.5:1 field · 4.1:1 surface */
+
+  /* ---------- Color: estera (escenario de preview) ---------- */
+  --c-mat: #1e5b4a;            /* estera, botón primario, foco */
+  --c-mat-hover: #17493b;
+  --c-mat-track: #396f60;      /* segmented sobre estera */
+  --c-mat-ink: #f7f8f5;        /* 7.4:1 sobre mat · 5.5:1 sobre mat-track */
+  --c-mat-ink-2: #b9d3c8;      /* 5.0:1 sobre mat */
+  --c-mat-line: rgb(247 248 245 / 0.09);        /* retícula menor */
+  --c-mat-line-major: rgb(247 248 245 / 0.18);  /* retícula mayor (cada 5 celdas) */
+  --mat-grid: 24px;
+
+  /* ---------- Color: acento y estados ---------- */
+  --c-accent: #f2c230;         /* amarillo regla · ink encima 9.7:1 · 4.7:1 vs mat */
+  --c-accent-soft: rgb(242 194 48 / 0.12);
+  --c-success: #1f7a45;        /* 5.0:1 surface · blanco encima 5.3:1 */
+  --c-warn: #8a5a00;           /* texto, 5.6:1 surface */
+  --c-warn-dot: #d99a1e;
+  --c-error: #b3261e;          /* texto, 6.1:1 surface */
+  --c-error-dot: #d93a2f;
+
+  --c-focus: var(--c-mat);
+  --c-focus-on-mat: var(--c-accent);
+  --c-selection-bg: var(--c-accent);
+  --c-selection-ink: var(--c-ink);
+
+  /* Render del QR: fijo, no tematizar */
+  --c-qr-dark: #000000;
+  --c-qr-light: #ffffff;
+
+  /* ---------- Tipografía ---------- */
+  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-num: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif-condensed,
+    var(--font-sans);
+
+  --fs-12: 0.75rem;     /* 12 */
+  --fs-14: 0.875rem;    /* 14 · UI base */
+  --fs-16: 1rem;        /* 16 */
+  --fs-18: 1.125rem;    /* 18 */
+  --fs-20: 1.25rem;     /* 20 */
+  --fs-24: 1.5rem;      /* 24 */
+  --fs-28: 1.75rem;     /* 28 */
+  --fs-num: 1.375rem;   /* 22 · número de sección (condensada) */
+
+  --lh-tight: 1.15;
+  --lh-heading: 1.25;
+  --lh-ui: 1.45;
+  --lh-body: 1.55;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --tracking-heading: -0.015em;
+  --tracking-ui: 0;
+  --tracking-caption: 0.01em;
+
+  --measure: 64ch;
+
+  /* ---------- Espaciado (base 4) ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-20: 80px;
+  --sp-24: 96px;
+  --gutter: 24px;
+
+  /* ---------- Radios (jerárquicos) ---------- */
+  --r-stage: 20px;
+  --r-card: 14px;
+  --r-field: 10px;
+  --r-chip: 6px;
+  --r-paper: 3px;
+  --r-pill: 999px;
+
+  /* ---------- Bordes ---------- */
+  --bw-hair: 1px;
+  --bw-dash: 1.5px;
+  --bw-focus: 2px;
+  --focus-offset: 2px;
+
+  /* ---------- Sombras (solo dos) ---------- */
+  --shadow-paper: 0 1px 0 rgb(8 30 24 / 0.35), 0 14px 28px -14px rgb(8 30 24 / 0.55);
+  --shadow-pop: 0 2px 4px rgb(23 33 43 / 0.08), 0 12px 32px -8px rgb(23 33 43 / 0.22);
+
+  /* ---------- Controles ---------- */
+  --control-h: 40px;
+  --control-h-touch: 44px;
+  --hit-min: 44px;
+  --slider-indicator: 2px;
+  --toggle-w: 40px;
+  --toggle-h: 24px;
+  --toggle-knob: 16px;
+  --dropzone-h: 168px;
+  --dropzone-h-file: 72px;
+  --thumb-size: 44px;
+
+  /* ---------- Layout ---------- */
+  --layout-max: 1440px;
+  --controls-w: 360px;
+  --controls-w-md: 300px;
+  --controls-w-min: 300px;
+  --stage-head-h: 48px;
+  --preview-max: 680px;
+  --preview-mobile: min(36svh, 280px);
+  --sticky-top: 24px;
+  --panel-min-h: 528px;
+  --panel-max-h: 944px;
+  --faq-max: 760px;
+  --crop-mark: 12px;
+
+  /* Breakpoints (para JS: getComputedStyle) */
+  --bp-mobile-max: 767px;
+  --bp-desktop-min: 1024px;
+
+  /* ---------- Movimiento ---------- */
+  --dur-1: 120ms;   /* hover, press */
+  --dur-2: 200ms;   /* segmented, toggle */
+  --dur-3: 320ms;   /* acordeón, dropzone */
+  --dur-4: 480ms;   /* cambio de formato (troquelado), entrada */
+  --dur-done: 1700ms;   /* estado «Descargado» */
+  --dur-toast: 6000ms;  /* toast con «Deshacer» */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* ---------- Capas ---------- */
+  --z-sticky: 10;
+  --z-overlay: 20;
+  --z-popover: 30;
+  --z-toast: 40;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: var(--control-h-touch);
+  }
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --gutter: 16px;
+    --sticky-top: 0px;
+    --fs-28: 1.5rem; /* título FAQ 24 en móvil */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0.01ms;
+    --dur-2: 0.01ms;
+    --dur-3: 0.01ms;
+    --dur-4: 0.01ms;
+  }
+}

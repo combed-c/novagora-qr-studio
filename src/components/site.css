@@ -1,0 +1,320 @@
+/* Cabecera, layout de la herramienta, FAQ y toast. */
+
+/* ---------- Cabecera ---------- */
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  max-width: var(--layout-max);
+  min-height: 64px;
+  margin: 0 auto;
+}
+
+.site-header__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--hit-min);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.site-header__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  color: var(--c-ink);
+}
+
+.wordmark__glyph {
+  flex: none;
+  color: var(--c-mat);
+}
+
+.wordmark__name {
+  overflow: hidden;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-heading);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 767.98px) {
+  .site-header {
+    min-height: 56px;
+    gap: var(--sp-2);
+  }
+  .wordmark__name {
+    font-size: var(--fs-16);
+  }
+}
+
+@media (max-width: 379.98px) {
+  .wordmark__name {
+    display: none;
+  }
+}
+
+/* ---------- Herramienta ---------- */
+.tool {
+  display: grid;
+  grid-template-columns: minmax(var(--controls-w-min), var(--controls-w)) minmax(0, 1fr);
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: var(--r-stage);
+  background: var(--c-field);
+}
+
+.tool__controls,
+.tool__stage {
+  position: sticky;
+  top: var(--sticky-top);
+  height: calc(100svh - 48px);
+  min-height: var(--panel-min-h);
+  max-height: var(--panel-max-h);
+  min-width: 0;
+}
+
+.tool__controls {
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-card);
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-strong) transparent;
+}
+
+.tool__controls > .controls {
+  min-height: 100%;
+}
+
+.tool__stage {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .tool {
+    grid-template-columns: var(--controls-w-md) minmax(0, 1fr);
+  }
+  .tool__controls .controls {
+    padding-inline: var(--sp-4);
+  }
+  .tool__stage .stage__canvas {
+    padding: var(--sp-5);
+  }
+}
+
+.tool--narrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: 0;
+  background: transparent;
+}
+
+/* Teclado virtual abierto sobre el enlace: la vista previa deja de ser sticky. */
+.tool--narrow:has(.url-input:focus) .stage-top {
+  position: relative;
+}
+
+/* ---------- FAQ ---------- */
+.faq {
+  display: grid;
+  gap: var(--sp-6);
+  width: 100%;
+  max-width: var(--faq-max);
+  margin: 0 auto;
+}
+
+.faq__title {
+  font-size: var(--fs-28);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-heading);
+}
+
+.faq__list {
+  padding: var(--sp-2) var(--sp-6);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+}
+
+.faq__item + .faq__item {
+  border-top: var(--bw-hair) solid var(--c-line);
+}
+
+.faq__q {
+  font-size: var(--fs-18);
+  font-weight: var(--fw-medium);
+  line-height: var(--lh-heading);
+}
+
+.faq__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  width: 100%;
+  min-height: var(--hit-min);
+  padding: var(--sp-5) 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq__icon {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--c-ink-2);
+  transition: transform var(--dur-3) var(--ease-out), color var(--dur-1);
+}
+
+.faq__icon::before,
+.faq__icon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 12px;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: currentColor;
+  transition: transform var(--dur-3) var(--ease-out);
+}
+
+.faq__icon::after {
+  transform: rotate(90deg);
+}
+
+.faq__item[data-open] .faq__icon {
+  color: var(--c-ink);
+  transform: rotate(180deg);
+}
+
+.faq__item[data-open] .faq__icon::after {
+  transform: rotate(0deg);
+}
+
+.faq__btn:hover .faq__icon {
+  color: var(--c-ink);
+}
+
+.faq__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-3) var(--ease-out);
+}
+
+.faq__item[data-open] .faq__panel {
+  grid-template-rows: 1fr;
+}
+
+.faq__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.faq__a {
+  max-width: var(--measure);
+  padding-bottom: var(--sp-5);
+  font-size: var(--fs-18);
+  line-height: var(--lh-body);
+  color: var(--c-ink-2);
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+
+.faq__item[data-open] .faq__a {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 767.98px) {
+  .faq__list {
+    padding: var(--sp-2) var(--sp-4);
+  }
+  .faq__q {
+    font-size: var(--fs-16);
+  }
+  .faq__btn {
+    padding: var(--sp-4) 0;
+  }
+  .faq__a {
+    font-size: var(--fs-16);
+  }
+}
+
+/* ---------- Toast ---------- */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: var(--sp-6);
+  z-index: var(--z-toast);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  min-height: 48px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-5);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--c-ink);
+  font-size: var(--fs-14);
+  font-weight: var(--fw-medium);
+  pointer-events: auto;
+  animation: toast-in var(--dur-3) var(--ease-out);
+}
+
+.toast__action {
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-field);
+  color: var(--c-ink);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.toast__action:hover {
+  background: var(--c-field-hover);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .toast-region {
+    bottom: var(--sp-4);
+  }
+}
