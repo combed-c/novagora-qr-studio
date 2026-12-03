@@ -7,7 +7,7 @@ export const brand = {
   /** Prefijo delante de `name` en la cabecera («por NOVAGORA ↗»). */
   authorPrefix: 'por',
   /** Wordmark de la cabecera y <title> (lo inyecta vite.config.ts en index.html). */
-  productName: 'QR con foto',
+  productName: 'Novagora QR Studio',
   /** Titular (h1) de la herramienta. */
   headline: 'Crea tu propio código visual',
   /** <meta name="description"> (lo inyecta vite.config.ts en index.html). */
@@ -18,8 +18,8 @@ export const brand = {
   /** Enlace de apoyo opcional (vacío = no se muestra). */
   supportUrl: '',
   supportLabel: 'Apoya el proyecto',
-  /** Prefijo de los archivos descargados: qr-foto-AAAA-MM-DD.png / qr-foto-sello-AAAA-MM-DD.png */
-  filePrefix: 'qr-foto',
+  /** Prefijo de los archivos descargados: novagora-qr-AAAA-MM-DD.png / novagora-qr-sello-AAAA-MM-DD.png */
+  filePrefix: 'novagora-qr',
 } as const;
 
 export type Brand = typeof brand;
