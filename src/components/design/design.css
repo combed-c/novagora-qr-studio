@@ -1,0 +1,115 @@
+/* Apartado 03: estilos, muestrario de tintas y color. */
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.preset {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--sp-1);
+  padding: 6px 2px;
+  border: 2px solid transparent;
+  border-radius: var(--r-field);
+  background: none;
+  font-size: var(--fs-12);
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.preset:hover:not(:disabled) {
+  background: var(--c-field);
+}
+
+.preset[aria-pressed='true'] {
+  border-color: var(--c-mat);
+  background: var(--c-chip);
+  font-weight: var(--fw-semibold);
+}
+
+.preset:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.preset__thumb {
+  display: grid;
+  place-content: start;
+  width: var(--preset-thumb);
+  height: var(--preset-thumb);
+  overflow: hidden;
+  border: var(--bw-hair) solid var(--c-line);
+  border-radius: var(--r-chip);
+  background: var(--c-chip);
+}
+
+.preset__thumb canvas {
+  max-width: none;
+}
+
+.preset--reset .preset__thumb {
+  place-content: center;
+  border: var(--bw-dash) dashed var(--c-line-strong);
+  background: none;
+}
+
+.disclosures {
+  border-block: var(--bw-hair) solid var(--c-line);
+}
+
+/* ---------- Color ---------- */
+.inks {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -4px;
+}
+
+.ink {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--hit-min);
+  height: var(--hit-min);
+  cursor: pointer;
+}
+
+.ink__dot {
+  width: var(--swatch-size);
+  height: var(--swatch-size);
+  border: var(--bw-hair) solid var(--c-line-strong);
+  border-radius: var(--r-chip);
+  transform: scale(0.9);
+}
+
+.ink:has(:checked) .ink__dot {
+  box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--c-mat);
+}
+
+.ink:has(:focus-visible) {
+  border-radius: var(--r-field);
+  outline: var(--bw-focus) solid var(--c-focus);
+}
+
+.color {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.color__picker {
+  flex: none;
+  width: 44px;
+  height: var(--control-h);
+  padding: 3px;
+  border: var(--bw-hair) solid var(--c-line-strong);
+  border-radius: var(--r-chip);
+  background: var(--c-chip);
+  cursor: pointer;
+}
+
+.color__hex {
+  max-width: 14ch;
+  font-variant-numeric: tabular-nums;
+}

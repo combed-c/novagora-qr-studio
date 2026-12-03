@@ -1,154 +1,119 @@
 /**
- * Estado de escaneo en dos fases (research §8):
- *   1. Estimación inmediata tras cada render, a partir de RenderResult.risk.
- *   2. Comprobación real con debounce y cancelación por versión: render aparte
- *      (Card, VERIFY_SIZE, sin contorno) + verifyScan a tamaños relativos a los módulos.
- * Estado mostrado = peor(estimación, última comprobación real): ver src/state/scanStatus.ts.
- * Mientras se recomprueba se conserva la última comprobación real (sin parpadeo), salvo si
- * cambia la imagen o el enlace codificado: entonces se descarta (QA-012).
+ * Comprobación de lectura del código que se ve: render aparte (mismo formato, sin contorno) y
+ * `symbology.verify`, con debounce y descarte de resultados viejos. `checked` dice a qué CodeJob
+ * exacto corresponde: la descarga solo se fía de esa comprobación.
+ * Combinación con la estimación y anti-parpadeo: ver scanStatus.ts.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { renderQR } from '../engine';
-import { verifyScanForModules } from '../verify';
-import { VERIFY_SIZE, type AppState, type RenderResult, type ScanStatus } from '../types';
+import { renderCode } from '../engine/render/index';
+import type { CodeRenderResult, CodeScanResult, CodeScanStatus, ScanFix } from '../types';
 import { combineScanStatus, estimateStatus, sameCheckContext, type CheckContext } from './scanStatus';
+import type { CodeJob } from './useCodeView';
 
-export { MODULES_OK_MAX, RISK_OK, RISK_WARN, estimateStatus } from './scanStatus';
+const DEBOUNCE_MS = 300;
+/** Una recomprobación más corta no cambia la píldora. */
+const BUSY_MS = 400;
 
-export const SCAN_DEBOUNCE_MS = 300;
-
-export type ScanState = 'checking' | ScanStatus | 'tooLong' | 'error';
+export interface CheckedJob {
+  job: CodeJob;
+  /** Con la estimación aplicada. */
+  status: CodeScanStatus;
+  result: CodeScanResult;
+  fixes: readonly ScanFix[];
+}
 
 export interface ScanView {
-  /** Estado mostrado: peor(estimación, última comprobación real). */
-  state: ScanState;
-  /** 'estimate' = aún no hay comprobación real; 'check' = ya la hay (puede ser de un render anterior). */
-  source: 'estimate' | 'check';
-  /** Estimación del render actual (null si no aplica). */
-  estimate: ScanStatus | null;
-  /** Última comprobación real (null si todavía no hay). */
-  check: ScanStatus | null;
-  /** Porcentaje entero de puntos en riesgo (estimación). */
+  state: CodeScanStatus | 'checking' | 'loadingReader';
+  /** Puntos en riesgo del dibujo actual, en %. */
   riskPct: number;
-  moduleCount: number;
-  minPx: number | null;
+  /** Última comprobación terminada que aún sirve para el contenido actual. */
+  checked: CheckedJob | null;
 }
 
-export const INITIAL_SCAN: ScanView = {
-  state: 'checking',
-  source: 'estimate',
-  estimate: null,
-  check: null,
-  riskPct: 0,
-  moduleCount: 0,
-  minPx: null,
-};
-
-interface LastCheck {
-  status: ScanStatus;
-  minPx: number | null;
-}
-
-function sameView(a: ScanView, b: ScanView): boolean {
-  return (
-    a.state === b.state &&
-    a.source === b.source &&
-    a.estimate === b.estimate &&
-    a.check === b.check &&
-    a.riskPct === b.riskPct &&
-    a.moduleCount === b.moduleCount &&
-    a.minPx === b.minPx
-  );
-}
-
-/** Lienzo de verificación con backing optimizado para getImageData (QA-009). */
-function createVerifyCanvas(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  // El primer getContext fija los atributos: el motor y verify reutilizan este contexto.
-  c.getContext('2d', { willReadFrequently: true });
-  return c;
+async function verifyJob(job: CodeJob, quietZone: number, risk: number): Promise<CheckedJob> {
+  const { symbology, matrix, input } = job;
+  try {
+    const { getVerifySize, suggestFixes } = await import('../verify/code');
+    // Lienzo propio: verify lo lee más tarde y puede haber otra comprobación en marcha.
+    const canvas = document.createElement('canvas');
+    canvas.getContext('2d', { willReadFrequently: true });
+    const drawn = renderCode(canvas, matrix, input, { size: getVerifySize(matrix, quietZone) });
+    const result = await symbology.verify(canvas, matrix, drawn.quietZone);
+    const status = combineScanStatus(estimateStatus(risk), result.status);
+    return { job, status, result, fixes: suggestFixes(status, matrix, input, symbology.capabilities) };
+  } catch (err) {
+    if (import.meta.env.DEV) console.warn('[scan] no se ha podido comprobar', err);
+    const result: CodeScanResult = { status: 'unknown', decoded: null, method: 'none', minReadablePx: null };
+    return { job, status: 'unknown', result, fixes: [] };
+  }
 }
 
 export function useScanCheck() {
-  const [scan, setScanRaw] = useState<ScanView>(INITIAL_SCAN);
+  const [view, setView] = useState<ScanView>({ state: 'checking', riskPct: 0, checked: null });
   const version = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const verifyCanvas = useRef<HTMLCanvasElement | null>(null);
-  const lastCheck = useRef<LastCheck | null>(null);
-  /** Imagen y texto del último render: si cambian, lastCheck ya no vale (QA-012). */
-  const checkCtx = useRef<CheckContext | null>(null);
+  const busyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const current = useRef<{ job: CodeJob; drawn: CodeRenderResult } | null>(null);
+  const context = useRef<CheckContext | null>(null);
+  /** El lector zxing ya ha terminado alguna lectura. */
+  const readerReady = useRef(false);
 
-  const setScan = useCallback((next: ScanView) => {
-    setScanRaw((prev) => (sameView(prev, next) ? prev : next));
+  const start = useCallback((delay: number) => {
+    const target = current.current;
+    if (!target) return;
+    const v = ++version.current;
+    const { job, drawn } = target;
+    clearTimeout(timer.current);
+    clearTimeout(busyTimer.current);
+    // La cámara del móvil y jsQR van juntos; el resto de tipos espera a zxing.
+    const busy = job.symbology.capabilities.phoneReadable || readerReady.current ? 'checking' : 'loadingReader';
+    const showBusy = () => setView((prev) => ({ ...prev, state: busy }));
+    timer.current = setTimeout(async () => {
+      busyTimer.current = setTimeout(showBusy, BUSY_MS);
+      const checked = await verifyJob(job, drawn.quietZone, drawn.risk);
+      if (checked.result.method === 'zxing') readerReady.current = true;
+      if (v !== version.current) return; // hay un dibujo más nuevo
+      clearTimeout(busyTimer.current);
+      setView({ state: checked.status, riskPct: Math.round(drawn.risk * 100), checked });
+    }, delay);
+    return showBusy;
   }, []);
 
   const onRendered = useCallback(
-    (result: RenderResult | null, app: AppState) => {
-      const v = ++version.current;
-      clearTimeout(timer.current);
-
-      if (!result) {
-        lastCheck.current = null;
-        setScan({ ...INITIAL_SCAN, state: 'error' });
-        return;
-      }
-      if (result.tooLong) {
-        lastCheck.current = null;
-        setScan({ ...INITIAL_SCAN, state: 'tooLong' });
-        return;
-      }
-
-      const ctx: CheckContext = { image: app.image, text: result.encodedText };
-      if (!sameCheckContext(checkCtx.current, ctx)) lastCheck.current = null;
-      checkCtx.current = ctx;
-
-      const est = estimateStatus(result.risk);
-      const base = {
-        estimate: est,
-        riskPct: Math.round(result.risk * 100),
-        moduleCount: result.moduleCount,
+    (job: CodeJob, drawn: CodeRenderResult) => {
+      if (current.current?.job === job) return; // solo ha cambiado el resalte del arrastre
+      current.current = { job, drawn };
+      const next: CheckContext = {
+        symbology: job.symbology.id,
+        payload: job.matrix.payload,
+        image: job.input.image,
+        logo: job.input.design.logo,
       };
-      const prev = lastCheck.current;
-      setScan({
-        ...base,
-        state: combineScanStatus(est, prev?.status ?? null),
-        source: prev ? 'check' : 'estimate',
-        check: prev?.status ?? null,
-        minPx: prev?.minPx ?? null,
+      const keep = sameCheckContext(context.current, next);
+      context.current = next;
+      const showBusy = start(DEBOUNCE_MS);
+      const riskPct = Math.round(drawn.risk * 100);
+      setView((prev) => {
+        const checked = keep ? prev.checked : null;
+        const state = checked ? combineScanStatus(estimateStatus(drawn.risk), checked.result.status) : prev.state;
+        return { state, riskPct, checked };
       });
-
-      timer.current = setTimeout(async () => {
-        try {
-          const c = (verifyCanvas.current ??= createVerifyCanvas());
-          const vr = renderQR(c, app, 1, { size: VERIFY_SIZE, format: 'card' });
-          if (vr.tooLong || v !== version.current) return;
-          const res = await verifyScanForModules(c, vr.encodedText, vr.moduleCount);
-          if (v !== version.current) return; // llegó otro render mientras tanto
-          if (res.method === 'none') return; // sin decodificador: se queda la estimación
-          lastCheck.current = { status: res.status, minPx: res.minReadablePx };
-          setScan({
-            ...base,
-            state: combineScanStatus(est, res.status),
-            source: 'check',
-            check: res.status,
-            minPx: res.minReadablePx,
-          });
-        } catch (err) {
-          // Verificación no disponible (p. ej. stub): se mantiene la estimación.
-          if (import.meta.env.DEV) console.warn('[scan] verificación no disponible', err);
-        }
-      }, SCAN_DEBOUNCE_MS);
+      if (!keep) showBusy?.();
     },
-    [setScan],
+    [start],
   );
+
+  const retry = useCallback(() => start(0)?.(), [start]);
 
   useEffect(
     () => () => {
       version.current++;
+      current.current = null;
       clearTimeout(timer.current);
+      clearTimeout(busyTimer.current);
     },
     [],
   );
 
-  return { scan, onRendered };
+  return { view, onRendered, retry };
 }

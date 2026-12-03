@@ -16,7 +16,7 @@
 :root {
   /* ---------- Color: superficies ---------- */
   --c-paper: #e9ece8;          /* fondo de página */
-  --c-surface: #f7f8f5;        /* tarjetas, bandeja, FAQ */
+  --c-surface: #f7f8f5;        /* tarjetas, bandeja, popovers */
   --c-field: #e2e6e1;          /* inputs, track, segmented, dropzone, contenedor .tool */
   --c-field-hover: #d7dcd6;
   --c-fill: #a9c7ba;           /* relleno de slider */
@@ -47,6 +47,14 @@
   --c-warn-dot: #d99a1e;
   --c-error: #b3261e;          /* texto, 6.1:1 surface */
   --c-error-dot: #d93a2f;
+  --c-warn-soft: #f5e8c9;      /* fondo de aviso: warn 4.9:1 · ink 13.4:1 · ink-2 5.3:1 */
+  --c-error-soft: #f6deda;     /* fondo de error: error 5.1:1 · ink 12.7:1 · ink-2 5.0:1 */
+  --c-unknown: var(--c-ink-2); /* «Sin verificar»: 6.1:1 surface */
+
+  /* Papel vegetal: vista previa con fondo transparente (decorativo) */
+  --c-checker-a: #ffffff;
+  --c-checker-b: var(--c-field);
+  --checker-size: 8px;
 
   --c-focus: var(--c-mat);
   --c-focus-on-mat: var(--c-accent);
@@ -75,7 +83,6 @@
   --lh-tight: 1.15;
   --lh-heading: 1.25;
   --lh-ui: 1.45;
-  --lh-body: 1.55;
 
   --fw-regular: 400;
   --fw-medium: 500;
@@ -132,6 +139,16 @@
   --dropzone-h: 168px;
   --dropzone-h-file: 72px;
   --thumb-size: 44px;
+  --section-head-h: 56px;      /* cabecera de apartado plegable */
+  --textarea-min-h: 88px;
+  --checkbox-size: 20px;
+  --meter-h: 6px;              /* regla de capacidad */
+  --glyph-size: 48px;          /* glifo del tipo de código */
+  --preset-thumb: 64px;
+  --tile-min: 72px;            /* ancho mínimo de casilla de forma */
+  --swatch-size: 36px;         /* muestra de tinta (área táctil: --hit-min) */
+  --spinner-size: 14px;
+  --pop-w: 340px;              /* popover del semáforo */
 
   /* ---------- Layout ---------- */
   --layout-max: 1440px;
@@ -140,11 +157,10 @@
   --controls-w-min: 300px;
   --stage-head-h: 48px;
   --preview-max: 680px;
-  --preview-mobile: min(36svh, 280px);
+  --preview-mobile: min(30svh, 260px);  /* alto máximo del papel; las pestañas van debajo, en el mismo bloque sticky */
   --sticky-top: 24px;
   --panel-min-h: 528px;
   --panel-max-h: 944px;
-  --faq-max: 760px;
   --crop-mark: 12px;
 
   /* Breakpoints (para JS: getComputedStyle) */
@@ -156,6 +172,7 @@
   --dur-2: 200ms;   /* segmented, toggle */
   --dur-3: 320ms;   /* acordeón, dropzone */
   --dur-4: 480ms;   /* cambio de formato (troquelado), entrada */
+  --dur-spin: 900ms;    /* vuelta del indicador de carga; con reduced-motion, animation: none */
   --dur-done: 1700ms;   /* estado «Descargado» */
   --dur-toast: 6000ms;  /* toast con «Deshacer» */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -179,7 +196,6 @@
   :root {
     --gutter: 16px;
     --sticky-top: 0px;
-    --fs-28: 1.5rem; /* título FAQ 24 en móvil */
   }
 }
 
@@ -189,5 +205,6 @@
     --dur-2: 0.01ms;
     --dur-3: 0.01ms;
     --dur-4: 0.01ms;
+    --dur-spin: 0.01ms;
   }
 }

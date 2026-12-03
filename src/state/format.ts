@@ -1,5 +1,5 @@
 /** Formateadores es-ES compartidos por la UI (sin React). */
-import type { SliderFormat } from '../types';
+import type { CapacityUsage, ExportFormat, SliderFormat } from '../types';
 
 const MINUS = '−';
 
@@ -9,6 +9,12 @@ export function formatSliderValue(value: number, format: SliderFormat): string {
   const n = Math.round(value);
   return `${n < 0 ? MINUS : ''}${Math.abs(n)} %`;
 }
+
+/** «45°» */
+export const formatDegrees = (value: number): string => `${Math.round(value)}°`;
+
+/** «4 módulos» */
+export const formatModules = (value: number): string => `${value} ${value === 1 ? 'módulo' : 'módulos'}`;
 
 /** Entero con signo tipográfico: «−4», «12». */
 export function formatSigned(value: number): string {
@@ -21,6 +27,14 @@ export function formatThousands(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
+const UNITS: Record<CapacityUsage['unit'], readonly [one: string, many: string]> = {
+  digits: ['cifra', 'cifras'],
+  chars: ['carácter', 'caracteres'],
+  bytes: ['byte', 'bytes'],
+};
+
+export const unitName = (unit: CapacityUsage['unit'], n = 2): string => UNITS[unit][n === 1 ? 0 : 1];
+
 /** «215,0 KB», «1,2 MB», «512 B». */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -30,15 +44,11 @@ export function formatBytes(bytes: number): string {
 }
 
 /** AAAA-MM-DD en hora local. */
-export function isoDateLocal(date: Date): string {
+function isoDateLocal(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-export function downloadFileName(prefix: string, stamp: boolean, date: Date): string {
-  return `${prefix}${stamp ? '-sello' : ''}-${isoDateLocal(date)}.png`;
-}
-
-export function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+export function downloadFileName(prefix: string, stamp: boolean, date: Date, extension: ExportFormat): string {
+  return `${prefix}${stamp ? '-sello' : ''}-${isoDateLocal(date)}.${extension}`;
 }

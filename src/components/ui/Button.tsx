@@ -1,17 +1,20 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import './ui.css';
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost';
+  /** `danger` = ghost con texto de error. */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   icon?: ReactNode;
   state?: 'idle' | 'busy' | 'done';
+  ref?: Ref<HTMLButtonElement>;
 }
 
+/** Con `aria-disabled` sigue siendo enfocable: quien lo usa debe ignorar el clic. */
 export function Button({
   variant = 'secondary',
   icon,
   state = 'idle',
-  className,
+  className = '',
   children,
   type = 'button',
   ...rest
@@ -19,7 +22,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`btn btn--${variant}${className ? ` ${className}` : ''}`}
+      className={`btn btn--${variant} ${className}`}
       data-state={state}
       aria-busy={state === 'busy' || undefined}
       {...rest}

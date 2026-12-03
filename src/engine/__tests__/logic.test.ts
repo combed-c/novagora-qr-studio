@@ -1,66 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SUBJECT, DOT_MAX_FRACTION, type ExportScale } from '../../types';
+import { DEFAULT_SUBJECT, DOT_MAX_FRACTION } from '../../types';
 import {
   alignmentCenters,
   applyFilters,
   baseDotFraction,
-  buildMatrix,
   classifyModules,
   coverRect,
   dotSidePx,
   effectiveLuma,
-  getOutputSize,
   isInsideSubject,
   ModuleKind,
-  normalizeContent,
   protectCell,
   resolveImageMime,
-  stampGeometry,
   subjectMask,
 } from '../index';
-import { stateWith } from './helpers';
-
-describe('normalizeContent', () => {
-  it('trim, vacío y esquema', () => {
-    expect(normalizeContent('  https://a.b/c  ')).toBe('https://a.b/c');
-    expect(normalizeContent('')).toBe(' ');
-    expect(normalizeContent('   ')).toBe(' ');
-    expect(normalizeContent('example.com')).toBe('https://example.com');
-    expect(normalizeContent('mailto:a@b.c')).toBe('mailto:a@b.c');
-    expect(normalizeContent('HTTP://X.Y')).toBe('HTTP://X.Y');
-    expect(normalizeContent('localhost:3000/x')).toBe('https://localhost:3000/x');
-  });
-});
-
-describe('buildMatrix', () => {
-  it('nivel H: example.com → 29 módulos (v3) y caché por texto', () => {
-    const m = buildMatrix('https://example.com');
-    expect(m?.size).toBe(29);
-    expect(m?.version).toBe(3);
-    expect(m?.text).toBe('https://example.com');
-    expect(buildMatrix('https://example.com')).toBe(m);
-  });
-  it('demasiado largo → null', () => {
-    expect(buildMatrix('x'.repeat(1300))).toBeNull();
-  });
-});
-
-describe('getOutputSize', () => {
-  it('fórmula del contrato (research §6.7): 703/1443/2886/4329/5772', () => {
-    const s = stateWith({});
-    const sizes = ([1, 2, 4, 6, 8] as ExportScale[]).map((k) => getOutputSize(s, k));
-    expect(sizes).toEqual([703, 1443, 2886, 4329, 5772]);
-    for (const n of sizes) expect(n! % 37).toBe(0);
-  });
-  it('enlace largo 57×57 → 4680 a 4×', () => {
-    const url = 'https://example.com/' + 'a'.repeat(85);
-    expect(buildMatrix(normalizeContent(url))?.size).toBe(57);
-    expect(getOutputSize(stateWith({ url }), 4)).toBe(4680);
-  });
-  it('null si no cabe', () => {
-    expect(getOutputSize(stateWith({ url: 'x'.repeat(2000) }), 4)).toBeNull();
-  });
-});
+import { buildMatrix } from './qrReference';
 
 describe('classifyModules', () => {
   it('v3: finders, timing, formato, alineación y datos', () => {
@@ -209,14 +163,5 @@ describe('imagen', () => {
     expect(resolveImageMime('a.JPG', '')).toBe('image/jpeg');
     expect(resolveImageMime('a.pdf', 'application/pdf')).toBeNull();
     expect(resolveImageMime('a.bmp', '')).toBeNull();
-  });
-});
-
-describe('stamp', () => {
-  it('geometría §7 (17 huecos para 29×29 a 1×)', () => {
-    const g = stampGeometry(703, 19);
-    expect(g.holes).toBe(17);
-    expect(g.radius).toBeCloseTo((703 / 17) * 0.3);
-    expect(g.radius).toBeLessThan(4 * 19);
   });
 });

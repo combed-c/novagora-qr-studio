@@ -1,84 +1,114 @@
-import { memo, useEffect, useMemo } from 'react';
-import { buildMatrix, normalizeContent } from '../../engine';
-import { TextField, type MetaTone } from '../ui/TextField';
+/** Apartado 01: qué lleva el código. El formulario sale entero de `ContentType.fields`. */
+import { CONTENT_TYPES, getContentType } from '../../content';
+import type { CodeState, ContentTypeId, FieldErrors, FieldSpec } from '../../types';
+import type { StudioDispatch } from '../../state/useStudioState';
+import type { CodeView } from '../../state/useCodeView';
+import type { StateChange } from '../../state/studioReducer';
+import { useUi } from '../../state/useControlsUi';
+import { SelectField } from '../ui/fields';
+import { Disclosure } from '../ui/Disclosure';
+import { CapacityMeter } from './CapacityMeter';
+import { FieldControl } from './FieldControl';
+import { FitNotice } from './FitNotice';
+import { CONTENT_SELECT_ID, FIT_NOTICE_ID, fieldId, moreId } from './ids';
+import './controls.css';
 
-export const URL_DEBOUNCE_MS = 250;
-const DENSE_MODULES = 33;
-const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+/** Agrupación del selector; lo que falte aquí sale al final de «Más». */
+const GROUPS: readonly { label: string; ids: readonly ContentTypeId[] }[] = [
+  { label: 'Habituales', ids: ['url', 'text', 'contact', 'wifi', 'whatsapp'] },
+  { label: 'Llamar y escribir', ids: ['phone', 'sms', 'email'] },
+];
+const GROUPED = GROUPS.flatMap((g) => g.ids);
+const ALL_GROUPS = [...GROUPS, { label: 'Más', ids: CONTENT_TYPES.map((t) => t.id).filter((id) => !GROUPED.includes(id)) }];
 
 interface Props {
-  url: string;
-  /** Borrador del campo (vive en Studio para no perderse al cambiar de layout). */
-  draft: string;
-  onDraft: (value: string) => void;
-  onCommit: (url: string) => void;
+  app: CodeState;
+  code: CodeView;
+  dispatch: StudioDispatch;
+  onApply: (change: StateChange, message: string) => void;
 }
 
-interface Density {
-  text: string;
-  tone: MetaTone;
-}
+export function ContentControls({ app, code, dispatch, onApply }: Props) {
+  const { content } = app;
+  const type = getContentType(content.type);
+  const { contents } = code.symbology.capabilities;
 
-function densityOf(url: string): Density {
-  try {
-    const m = buildMatrix(normalizeContent(url));
-    if (!m) return { text: 'No cabe', tone: 'error' };
-    const n = m.size;
-    return n > DENSE_MODULES
-      ? { text: `${n} × ${n} módulos · mejor acórtalo`, tone: 'warn' }
-      : { text: `${n} × ${n} módulos`, tone: 'neutral' };
-  } catch {
-    return { text: '—', tone: 'neutral' };
-  }
-}
-
-/** Validación ligera: el contenido siempre se codifica tal cual (normalizado). */
-function validate(raw: string): string | undefined {
-  const v = raw.trim();
-  if (!v) return 'Escribe un enlace: ahora mismo el código no lleva nada.';
-  if (/\s/.test(v)) return 'El enlace tiene espacios. Quítalos o comprueba que lo has copiado entero.';
-  const candidate = SCHEME.test(v) ? v : `https://${v}`;
-  if (/^https?:/i.test(candidate)) {
-    try {
-      const u = new URL(candidate);
-      if (!u.hostname.includes('.') && u.hostname !== 'localhost') {
-        return 'Revisa el dominio: falta la terminación (por ejemplo, .com).';
-      }
-    } catch {
-      return 'Revisa el enlace: no parece una dirección web válida.';
-    }
-  }
-  return undefined;
-}
-
-export const ContentControls = memo(function ContentControls({ url, draft, onDraft, onCommit }: Props) {
-
-  useEffect(() => {
-    if (draft === url) return;
-    const t = setTimeout(() => onCommit(draft), URL_DEBOUNCE_MS);
-    return () => clearTimeout(t);
-  }, [draft, url, onCommit]);
-
-  const density = useMemo(() => densityOf(url), [url]);
-  const warning = validate(draft);
+  const groups = ALL_GROUPS.map(({ label, ids }) => ({
+    label,
+    options: ids.map((id) => ({
+      value: id,
+      label: `${getContentType(id).label}${contents.includes(id) ? '' : ' · con otro tipo de código'}`,
+    })),
+  }));
 
   return (
-    <TextField
-      id="qr-url"
-      className="url-input"
-      label="Enlace"
-      placeholder="https://"
-      value={draft}
-      onChange={onDraft}
-      onBlur={() => draft !== url && onCommit(draft)}
-      meta={density.text}
-      metaTone={density.tone}
-      message={
-        density.tone === 'error'
-          ? 'El enlace no cabe en un código QR. Acórtalo o quita los parámetros de seguimiento (como «utm_…») y comprueba que sigue funcionando.'
-          : warning
-      }
-      messageTone={density.tone === 'error' ? 'error' : 'warn'}
+    <form className="stack" noValidate onSubmit={(e) => e.preventDefault()}>
+      <SelectField
+        id={CONTENT_SELECT_ID}
+        label="Qué lleva el código"
+        groups={groups}
+        value={content.type}
+        onChange={(value) => {
+          dispatch({ type: 'setContentType', content: value as ContentTypeId });
+          code.commit();
+        }}
+      />
+      {type.note ? <p className="help">{type.note}</p> : null}
+      <ContentFields key={type.id} app={app} errors={code.errors} dispatch={dispatch} commit={code.commit} />
+      <CapacityMeter code={code} />
+      {code.noFit && !code.pending ? <FitNotice id={FIT_NOTICE_ID} app={app} code={code} onApply={onApply} /> : null}
+    </form>
+  );
+}
+
+interface FieldsProps {
+  app: CodeState;
+  errors: FieldErrors;
+  dispatch: StudioDispatch;
+  commit: () => void;
+}
+
+/** Con `key` por contenido: la contraseña vuelve a ocultarse al cambiar. */
+function ContentFields({ app: { content }, errors, dispatch, commit }: FieldsProps) {
+  const ui = useUi();
+  const type = getContentType(content.type);
+  const values = { ...type.defaults, ...content.values[type.id] };
+  const fields = type.fields.filter((f) => f.visible?.(values) ?? true);
+  const basic = fields.filter((f) => !f.advanced);
+  const advanced = fields.filter((f) => f.advanced);
+  // Nunca se marca un error antes de que el usuario haya pasado por el campo.
+  const errorOf = (f: FieldSpec) => (ui.touched[`${type.id}.${f.name}`] ? errors[f.name] : undefined);
+  const advancedError = advanced.some((f) => errorOf(f));
+
+  const render = (f: FieldSpec) => (
+    <FieldControl
+      key={f.name}
+      id={fieldId(type.id, f.name)}
+      spec={f}
+      value={values[f.name] ?? ''}
+      file={content.file}
+      error={errorOf(f)}
+      onChange={(value) => dispatch({ type: 'setField', name: f.name, value })}
+      onFile={(file) => {
+        ui.touch(type.id, [f.name]);
+        dispatch({ type: 'setFile', file });
+      }}
+      onCommit={commit}
+      onBlur={() => {
+        ui.touch(type.id, [f.name]);
+        commit();
+      }}
     />
   );
-});
+
+  return (
+    <>
+      {basic.map(render)}
+      {advanced.length ? (
+        <Disclosure id={moreId(type.id)} title="Más datos" alert={advancedError} defaultOpen={advancedError}>
+          {advanced.map(render)}
+        </Disclosure>
+      ) : null}
+    </>
+  );
+}

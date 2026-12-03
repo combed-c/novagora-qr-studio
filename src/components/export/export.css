@@ -1,14 +1,33 @@
-/* Bandeja de exportación y diálogo de confirmación. */
+/* Bandeja de exportación y diálogos. */
 
 .export {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-4) var(--sp-6);
-  padding: var(--sp-4) var(--sp-5);
+  gap: var(--sp-3) var(--sp-5);
+  padding: var(--sp-3) var(--sp-5) var(--sp-4);
   border-radius: 0 0 var(--r-card) var(--r-card);
   background: var(--c-surface);
+}
+
+/* Filas enteras: cabecera y avisos. */
+.export > :is(.export__head, .export__reader, .export__block, .notice) {
+  flex-basis: 100%;
+}
+
+.export__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.export__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
 }
 
 .export__out {
@@ -29,10 +48,6 @@
   color: var(--c-ink-2);
 }
 
-.export__format .seg__opt {
-  padding: 0 var(--sp-4);
-}
-
 .export__scale .seg__opt {
   padding: 0 var(--sp-2);
   min-width: 40px;
@@ -51,10 +66,36 @@
   font-variant-numeric: tabular-nums;
 }
 
-.export__size {
+.export__vector {
   display: flex;
   align-items: center;
+  max-width: 30ch;
   min-height: var(--control-h);
+  font-size: var(--fs-12);
+  letter-spacing: var(--tracking-caption);
+  color: var(--c-ink-2);
+}
+
+.export__reader,
+.export__block {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-12);
+  letter-spacing: var(--tracking-caption);
+}
+
+.export__reader svg {
+  flex: none;
+}
+
+.export__block {
+  justify-content: space-between;
+  font-size: var(--fs-14);
+  color: var(--c-ink-2);
+}
+
+.export__size {
   font-family: var(--font-num);
   font-size: var(--fs-18);
   font-weight: var(--fw-medium);
@@ -65,7 +106,9 @@
 
 .export__actions {
   display: flex;
+  flex: 1;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--sp-2);
   margin-left: auto;
 }
@@ -81,24 +124,18 @@
   color: var(--c-ink);
 }
 
-/* Intermedio: dos filas (salida / acciones). */
-@media (min-width: 768px) and (max-width: 1023.98px) {
-  .export__out,
-  .export__actions {
-    flex-basis: 100%;
-  }
-  .export__actions {
-    justify-content: flex-end;
-  }
-}
-
-/* Móvil: todo a ancho completo, restablecer debajo de descargar. */
+/* Móvil: todo a ancho completo, descargar primero. */
 @media (max-width: 767.98px) {
   .export {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     padding: var(--sp-4);
     border-radius: var(--r-card);
+  }
+
+  .export > * {
+    flex: none !important;
   }
 
   .export__out {
@@ -106,18 +143,9 @@
     align-items: stretch;
   }
 
-  .export__size {
-    min-height: auto;
-  }
-
   .export__actions {
     flex-direction: column-reverse;
     align-items: stretch;
-    margin-left: 0;
-  }
-
-  .export__download {
-    min-height: var(--hit-min);
   }
 }
 

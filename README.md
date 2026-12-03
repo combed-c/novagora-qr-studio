@@ -1,20 +1,27 @@
 # Novagora QR Studio
 
-Generador de códigos QR visuales que funciona **100 % en el navegador**: convierte una imagen en un código QR que se puede escanear. La imagen nunca sale de tu equipo; no hay servidor, ni subidas, ni analítica.
+Generador de códigos 2D que funciona **100 % en el navegador**: QR, Data Matrix, Aztec, PDF417 y más, con tu estilo, con o sin foto, y comprobados antes de descargar. Nada de lo que escribes o cargas sale de tu equipo: no hay servidor, ni subidas, ni analítica.
 
 **En directo:** https://combed-c.github.io/novagora-qr-studio/
 
 ## Funciones principales
 
-- **Enlace**: escribe la URL de destino (también admite esquemas como `mailto:` o `tel:`); si falta el esquema, se añade `https://`. QR de nivel H y UTF-8.
-- **Imagen**: arrastra o elige una foto y ajústala (zoom, posición, brillo, contraste, saturación y opacidad).
-- **Sujeto**: marca la zona importante de la imagen con una elipse o un rectángulo (o sin sujeto), con borde suave y tamaño de punto distinto dentro y fuera, para que la imagen se vea sin romper el código.
-- **Protección de escaneo**: mantiene un tamaño mínimo de punto y los patrones del QR legibles.
-- **Comprobación real**: decodifica el resultado a varios tamaños y muestra si el QR se puede leer.
-- **Arrastre en la vista previa**: mueve la imagen o el sujeto directamente con el ratón, el dedo o el teclado.
-- **Exportación PNG** en formato tarjeta o sello, a escala 1×–8×.
-- **Restablecer** todos los ajustes con opción de deshacer.
+- **Contenidos**: enlace, texto, contacto (vCard o MeCard), WiFi, WhatsApp, teléfono, SMS, correo, ubicación, evento, documento por enlace y datos pequeños. Con la capacidad usada en directo y alternativas cuando no cabe.
+- **Tipos de código**:
+
+  | Tipo | Cámara del móvil | Logo | Foto de fondo |
+  | --- | --- | --- | --- |
+  | QR | Sí | Sí | Sí |
+  | Data Matrix, Aztec, Aztec compacto | Necesita un lector específico | No | Sí |
+  | Micro QR, rMQR, Data Matrix rectangular (DMRE), PDF417, MicroPDF417 | Necesita un lector específico | No | No |
+
+- **Diseño**: cinco estilos de partida, siete formas de módulo, marco y centro de los ojos, colores, degradados, sin fondo, logo, margen y corrección. Cada tipo enseña solo lo que admite.
+- **Foto de fondo**: ajustes de imagen, máscara del sujeto y protección de escaneo. Se puede arrastrar en la vista previa con ratón, dedo o teclado.
+- **Garantía de lectura**: cada cambio se vuelve a dibujar y a leer a varios tamaños. Si un código no se lee, la descarga se bloquea, se proponen arreglos y solo se puede bajar confirmándolo.
+- **Exportación** en PNG (1×–8×) o SVG vectorial, como tarjeta o sello.
 - Interfaz en español, accesible y adaptada a móvil.
+
+Los lectores que usa la comprobación son jsQR, zxing-cpp y, si el navegador lo trae, `BarcodeDetector`. Una lectura correcta ahí no sustituye a probar el código impreso con los dispositivos que lo van a leer.
 
 ## Ejecutar en local
 
@@ -31,7 +38,7 @@ Abre la URL que muestra Vite (por defecto http://localhost:5173/novagora-qr-stud
 | Script              | Qué hace                                           |
 | ------------------- | -------------------------------------------------- |
 | `npm run dev`       | Servidor de desarrollo de Vite                     |
-| `npm test`          | Tests con Vitest (motor, verificación y estado)    |
+| `npm test`          | Tests con Vitest, lectura real incluida (2–3 min)  |
 | `npm run build`     | Comprobación de tipos y build de producción en `dist/` |
 | `npm run preview`   | Sirve el build de `dist/` en local                 |
 | `npm run lint`      | ESLint                                             |
@@ -41,16 +48,22 @@ Abre la URL que muestra Vite (por defecto http://localhost:5173/novagora-qr-stud
 
 ```
 src/
-  engine/       Motor: matriz QR, máscara del sujeto, protección y render en canvas / exportación PNG
-  verify/       Verificación de escaneo (decodifica el render a varios tamaños)
-  components/   Interfaz React (controles, vista previa, exportación, FAQ)
-  state/        Reducer del estudio y hooks (render, arrastre, comprobación de escaneo)
-  styles/       Tokens de diseño y estilos globales
-  config/
-    brand.ts    Textos y enlaces de marca
-    faq.ts      Preguntas frecuentes
-tests/          Tests de escaneo de extremo a extremo
+  types.ts            Contrato entre módulos
+  content/            Tipos de contenido: formularios, validación y texto que se codifica
+  engine/
+    symbologies/      Un adaptador por tipo de código y su registro
+    render/           Renderer único (canvas y SVG), estilos, avisos de diseño y logo
+    *.ts              Foto, máscara del sujeto y protección de escaneo
+  verify/             Lectura del código dibujado y arreglos propuestos
+  components/         Interfaz React
+  state/              Estado del estudio y hooks
+  config/brand.ts     Textos y enlaces de marca
+tests/scan/           Lectura de extremo a extremo: tipo × estilo × contenido
 ```
+
+### Añadir un tipo de código
+
+Crea un `Symbology` en `src/engine/symbologies/` (codificador, mapa de módulos funcionales y `capabilities`) y añádelo a `SYMBOLOGIES`. La interfaz sale de `capabilities`, y `tests/scan/matrix.test.ts` lo prueba con todos los estilos. Las librerías pesadas se cargan bajo demanda.
 
 ## Personalizar la marca
 
@@ -63,3 +76,5 @@ Cada push a `main` ejecuta el workflow [`.github/workflows/deploy.yml`](.github/
 ## Licencia
 
 [MIT](LICENSE) © 2026 Carlos Peinado
+
+Incluye software de terceros con sus propias licencias: [public/licencias.txt](public/licencias.txt).

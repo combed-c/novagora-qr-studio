@@ -4,6 +4,7 @@ coverage
 .DS_Store
 *.log
 *.local
+*.tsbuildinfo
 
 # Configuración local y notas internas de trabajo (no se publican)
 .claude/

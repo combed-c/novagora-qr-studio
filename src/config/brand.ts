@@ -9,10 +9,10 @@ export const brand = {
   /** Wordmark de la cabecera y <title> (lo inyecta vite.config.ts en index.html). */
   productName: 'QR con foto',
   /** Titular (h1) de la herramienta. */
-  headline: 'Crea tu propio QR visual',
+  headline: 'Crea tu propio código visual',
   /** <meta name="description"> (lo inyecta vite.config.ts en index.html). */
   description:
-    'Convierte una imagen en un código QR que se puede escanear. Todo se procesa en tu navegador, sin subir nada.',
+    'Crea códigos QR, Data Matrix, Aztec o PDF417 con tu estilo, con o sin foto, y comprueba que se leen. Todo se procesa en tu navegador, sin subir nada.',
   /** Enlace «← Volver» (vacío = no se muestra). */
   backUrl: 'https://example.com',
   backLabel: 'Volver',
@@ -23,8 +23,6 @@ export const brand = {
   supportLabel: 'Apoya el proyecto',
   /** Prefijo de los archivos descargados: qr-foto-AAAA-MM-DD.png / qr-foto-sello-AAAA-MM-DD.png */
   filePrefix: 'qr-foto',
-  /** Clave de localStorage para recordar que ya se vio la intro. */
-  storageKey: 'qrfoto:intro-vista',
 } as const;
 
 export type Brand = typeof brand;

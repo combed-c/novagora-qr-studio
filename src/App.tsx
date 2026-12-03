@@ -1,6 +1,4 @@
 import { brand } from './config/brand';
-import { faq } from './config/faq';
-import { Faq } from './components/Faq';
 import { Header } from './components/Header';
 import { Studio } from './components/Studio';
 import './styles/global.css';
@@ -22,7 +20,6 @@ export default function App() {
           </h1>
           <Studio />
         </section>
-        <Faq items={faq} />
       </main>
     </div>
   );

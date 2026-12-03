@@ -4,7 +4,7 @@
  * - Imagen / Sujeto: fuerzan el objetivo. Alt durante el gesto fuerza imagen en Auto.
  * - Relativo (conserva el desfase), imán a 0 (±2), umbral 4px, Esc cancela.
  * - Teclado: flechas 1, Shift+flechas 10, Alt+flechas imagen.
- * Mapeo: canvas interno de RenderResult.size px escalado por CSS; qrRect = área de datos.
+ * Mapeo: lienzo interno escalado por CSS; codeRect = área de datos. Solo con imagen activa.
  */
 import {
   useCallback,
@@ -16,19 +16,21 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { isInsideSubject } from '../engine';
-import type { AppState, RenderResult } from '../types';
+import { isInsideSubject } from '../engine/mask';
+import type { CodeRenderResult, CodeState } from '../types';
 import { formatSigned } from './format';
 import type { DragMode, DragTarget, StudioAction } from './studioReducer';
 
-export const DRAG_THRESHOLD_PX = 4;
-export const SUBJECT_HIT_TOLERANCE_PX = 8;
-export const SNAP_UNITS = 2;
+const DRAG_THRESHOLD_PX = 4;
+const SUBJECT_HIT_TOLERANCE_PX = 8;
+const SNAP_UNITS = 2;
 
 interface Options {
   canvas: HTMLCanvasElement | null;
-  resultRef: RefObject<RenderResult | null>;
-  app: AppState;
+  resultRef: RefObject<CodeRenderResult | null>;
+  app: CodeState;
+  /** Hay imagen y se está dibujando: sin ella no hay nada que arrastrar. */
+  enabled: boolean;
   dragMode: DragMode;
   dispatch: (action: StudioAction) => void;
   announce: (message: string) => void;
@@ -41,6 +43,7 @@ interface Gesture {
   startClientY: number;
   /** Unidades de u (0–1 del área de datos) por px CSS. */
   uPerCssPx: number;
+  vPerCssPx: number;
   startA: number;
   startB: number;
   started: boolean;
@@ -59,19 +62,19 @@ export interface DragView {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const snap = (v: number) => (Math.abs(v) <= SNAP_UNITS ? 0 : v);
 
-export function describeTarget(target: DragTarget, app: AppState): string {
+export function describeTarget(target: DragTarget, app: CodeState): string {
   return target === 'subject'
     ? `Sujeto  H ${formatSigned(app.subject.x)} %  V ${formatSigned(app.subject.y)} %`
     : `Imagen  X ${formatSigned(app.adjust.posX)} %  Y ${formatSigned(app.adjust.posY)} %`;
 }
 
-export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, announce }: Options) {
+export function usePreviewDrag({ canvas, resultRef, app, enabled, dragMode, dispatch, announce }: Options) {
   const [view, setView] = useState<DragView>({ active: null, hover: null, snapX: false, snapY: false });
   const gesture = useRef<Gesture | null>(null);
-  const latest = useRef({ app, dragMode });
+  const latest = useRef({ app, enabled, dragMode });
 
   useLayoutEffect(() => {
-    latest.current = { app, dragMode };
+    latest.current = { app, enabled, dragMode };
   });
 
   const patchView = useCallback((patch: Partial<DragView>) => {
@@ -90,16 +93,17 @@ export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, ann
   const toUV = useCallback(
     (clientX: number, clientY: number) => {
       const r = resultRef.current;
-      if (!canvas || !r || r.tooLong || r.qrRect.size <= 0) return null;
+      if (!canvas || !r) return null;
       const box = canvas.getBoundingClientRect();
       if (box.width <= 0) return null;
-      const k = r.size / box.width; // px internos por px CSS
+      const k = r.width / box.width; // px internos por px CSS
       const px = (clientX - box.left) * k;
       const py = (clientY - box.top) * k;
       return {
-        u: (px - r.qrRect.x) / r.qrRect.size,
-        v: (py - r.qrRect.y) / r.qrRect.size,
-        uPerCssPx: k / r.qrRect.size,
+        u: (px - r.codeRect.x) / r.codeRect.width,
+        v: (py - r.codeRect.y) / r.codeRect.height,
+        uPerCssPx: k / r.codeRect.width,
+        vPerCssPx: k / r.codeRect.height,
       };
     },
     [canvas, resultRef],
@@ -107,12 +111,11 @@ export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, ann
 
   const pickTarget = useCallback(
     (clientX: number, clientY: number, altKey: boolean): DragTarget | null => {
-      const { app: a, dragMode: mode } = latest.current;
-      const hasImage = !!a.image;
-      const hasSubject = a.subject.shape !== 'off';
-      if (mode === 'image' || altKey) return hasImage ? 'image' : null;
-      if (mode === 'subject') return hasSubject ? 'subject' : null;
-      if (hasSubject) {
+      const { app: a, enabled: on, dragMode: mode } = latest.current;
+      if (!on) return null;
+      if (mode === 'image' || altKey) return 'image';
+      if (mode === 'subject') return 'subject';
+      if (a.subject.shape !== 'off') {
         const p = toUV(clientX, clientY);
         if (p) {
           // Tolerancia de 8 px CSS expresada en unidades normalizadas del área QR.
@@ -120,7 +123,7 @@ export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, ann
           if (inside) return 'subject';
         }
       }
-      return hasImage ? 'image' : null;
+      return 'image';
     },
     [toUV],
   );
@@ -173,6 +176,7 @@ export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, ann
         startClientX: e.clientX,
         startClientY: e.clientY,
         uPerCssPx: p.uPerCssPx,
+        vPerCssPx: p.vPerCssPx,
         startA: target === 'subject' ? a.subject.x : a.adjust.posX,
         startB: target === 'subject' ? a.subject.y : a.adjust.posY,
         started: false,
@@ -198,7 +202,7 @@ export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, ann
         g.started = true;
       }
       const du = dx * g.uPerCssPx;
-      const dv = dy * g.uPerCssPx;
+      const dv = dy * g.vPerCssPx;
       const [factor, limit] = g.target === 'subject' ? [100, 50] : [200, 100];
       const a = snap(clamp(Math.round(g.startA + du * factor), -limit, limit));
       const b = snap(clamp(Math.round(g.startB + dv * factor), -limit, limit));
@@ -232,14 +236,9 @@ export function usePreviewDrag({ canvas, resultRef, app, dragMode, dispatch, ann
       };
       const d = dir[e.key];
       if (!d) return;
-      const { app: a, dragMode: mode } = latest.current;
-      const hasImage = !!a.image;
-      const hasSubject = a.subject.shape !== 'off';
-      let target: DragTarget | null;
-      if (e.altKey || mode === 'image') target = hasImage ? 'image' : null;
-      else if (mode === 'subject') target = hasSubject ? 'subject' : null;
-      else target = hasSubject ? 'subject' : hasImage ? 'image' : null;
-      if (!target) return;
+      const { app: a, enabled: on, dragMode: mode } = latest.current;
+      if (!on) return;
+      const target: DragTarget = e.altKey || mode === 'image' || a.subject.shape === 'off' ? 'image' : 'subject';
       e.preventDefault();
       const step = e.shiftKey ? 10 : 1;
       const limit = target === 'subject' ? 50 : 100;

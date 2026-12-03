@@ -5,15 +5,14 @@ import './preview.css';
 
 interface Props {
   value: DragMode;
-  hasImage: boolean;
   hasSubject: boolean;
   compact: boolean;
   onChange: (mode: DragMode) => void;
 }
 
+/** Solo se monta con imagen activa. */
 export const DragModeControl = memo(function DragModeControl({
   value,
-  hasImage,
   hasSubject,
   compact,
   onChange,
@@ -22,10 +21,10 @@ export const DragModeControl = memo(function DragModeControl({
   const options = useMemo<SegmentOption<DragMode>[]>(
     () => [
       { value: 'auto', label: 'Auto', description: 'Mueve lo que está bajo el puntero' },
-      { value: 'image', label: 'Imagen', disabled: !hasImage },
+      { value: 'image', label: 'Imagen' },
       { value: 'subject', label: 'Sujeto', disabled: !hasSubject },
     ],
-    [hasImage, hasSubject],
+    [hasSubject],
   );
 
   if (compact) {

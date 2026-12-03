@@ -1,5 +1,5 @@
 /**
- * Zona de imagen: arrastrar y soltar o clic (input file nativo que cubre la zona).
+ * Zona de imagen o logo: arrastrar y soltar o clic (input file nativo que cubre la zona).
  * Valida el tipo antes de llamar a loadImageFile; «Leyendo…» dura al menos 600 ms.
  */
 import { memo, useEffect, useId, useRef, useState, type DragEvent } from 'react';
@@ -10,7 +10,7 @@ import {
   USER_IMAGE_MESSAGES,
   loadImageFile,
   resolveImageMime,
-} from '../../engine';
+} from '../../engine/image';
 import type { LoadedImage } from '../../types';
 import { formatBytes } from '../../state/format';
 import { CloseIcon, ErrorIcon, UploadIcon } from '../Icons';
@@ -25,8 +25,28 @@ const MSG_READ = 'No se ha podido leer el archivo. Prueba con otro.';
 
 type Status = 'idle' | 'reading' | 'error';
 
+export interface DropzoneLabels {
+  /** «Suelta una imagen o elige un archivo» */
+  title: string;
+  formats: string;
+  choose: string;
+  change: string;
+  remove: string;
+}
+
+const IMAGE_LABELS: DropzoneLabels = {
+  title: 'Suelta una imagen o elige un archivo',
+  formats: 'PNG, JPG, WebP, GIF o SVG',
+  choose: 'Elegir imagen',
+  change: 'Cambiar imagen',
+  remove: 'Quitar imagen',
+};
+
 interface Props {
   image: LoadedImage | null;
+  /** `logo` = fila compacta. */
+  variant?: 'image' | 'logo';
+  labels?: DropzoneLabels;
   onImage: (image: LoadedImage | null) => void;
 }
 
@@ -66,7 +86,7 @@ function Thumb({ image }: { image: LoadedImage }) {
   );
 }
 
-export const Dropzone = memo(function Dropzone({ image, onImage }: Props) {
+export const Dropzone = memo(function Dropzone({ image, variant = 'image', labels = IMAGE_LABELS, onImage }: Props) {
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>('idle');
@@ -144,6 +164,7 @@ export const Dropzone = memo(function Dropzone({ image, onImage }: Props) {
   return (
     <div
       className="dz"
+      data-variant={variant}
       data-has-file={hasFile || undefined}
       data-drag={dragging || undefined}
       data-error={error ? true : undefined}
@@ -158,7 +179,7 @@ export const Dropzone = memo(function Dropzone({ image, onImage }: Props) {
         className="dz__input"
         type="file"
         accept={ACCEPT_ATTR}
-        aria-label={image ? 'Cambiar imagen' : 'Elegir imagen'}
+        aria-label={image ? labels.change : labels.choose}
         aria-describedby={descId}
         onChange={(e) => void handleFile(e.currentTarget.files?.[0])}
       />
@@ -180,7 +201,7 @@ export const Dropzone = memo(function Dropzone({ image, onImage }: Props) {
             ) : null}
           </span>
           {image && !reading ? (
-            <button type="button" className="dz__remove" aria-label="Quitar imagen" onClick={remove}>
+            <button type="button" className="dz__remove" aria-label={labels.remove} onClick={remove}>
               <CloseIcon />
             </button>
           ) : null}
@@ -191,14 +212,14 @@ export const Dropzone = memo(function Dropzone({ image, onImage }: Props) {
           <span className="dz__icon" aria-hidden="true">
             <UploadIcon />
           </span>
-          <span className="dz__title">{dragging ? 'Suéltala aquí' : 'Suelta una imagen o elige un archivo'}</span>
+          <span className="dz__title">{dragging ? (variant === 'logo' ? 'Suéltalo aquí' : 'Suéltala aquí') : labels.title}</span>
           {error ? (
             <span className="dz__sub dz__sub--error">
               <ErrorIcon />
               {error}
             </span>
           ) : (
-            <span className="dz__sub">PNG, JPG, WebP, GIF o SVG</span>
+            <span className="dz__sub">{labels.formats}</span>
           )}
         </div>
       )}

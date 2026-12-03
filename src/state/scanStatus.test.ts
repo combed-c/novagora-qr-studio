@@ -1,65 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { combineScanStatus, estimateStatus, sameCheckContext, scanCause, worstStatus } from './scanStatus';
+import { combineScanStatus, estimateStatus, sameCheckContext, type CheckContext } from './scanStatus';
 
-describe('estimación de escaneo (research §8)', () => {
-  it('umbrales de riesgo', () => {
+describe('combinación estimación + comprobación real', () => {
+  it('umbral de riesgo: la estimación nunca pasa de aviso', () => {
     expect(estimateStatus(0)).toBe('ok');
     expect(estimateStatus(0.03)).toBe('ok');
     expect(estimateStatus(0.031)).toBe('warn');
-    expect(estimateStatus(0.1)).toBe('warn');
-    expect(estimateStatus(0.11)).toBe('bad');
+    expect(estimateStatus(1)).toBe('warn');
+  });
+
+  it('la estimación solo rebaja ok a warn', () => {
+    expect(combineScanStatus('ok', 'ok')).toBe('ok');
+    expect(combineScanStatus('warn', 'ok')).toBe('warn');
+  });
+
+  it('bad y unknown los decide la lectura real, haya riesgo o no', () => {
+    for (const estimate of ['ok', 'warn'] as const) {
+      expect(combineScanStatus(estimate, 'warn')).toBe('warn');
+      expect(combineScanStatus(estimate, 'bad')).toBe('bad');
+      expect(combineScanStatus(estimate, 'unknown')).toBe('unknown');
+    }
   });
 });
 
-describe('combinación estimación + comprobación real', () => {
-  it('worstStatus ordena ok < warn < bad', () => {
-    expect(worstStatus('ok', 'ok')).toBe('ok');
-    expect(worstStatus('ok', 'warn')).toBe('warn');
-    expect(worstStatus('warn', 'ok')).toBe('warn');
-    expect(worstStatus('bad', 'warn')).toBe('bad');
-    expect(worstStatus('ok', 'bad')).toBe('bad');
+describe('a qué pertenece una comprobación (QA-012)', () => {
+  const image = { id: 'a' };
+  const ctx: CheckContext = { symbology: 'qr', payload: { kind: 'text', text: 'x' }, image, logo: null };
+
+  it('se conserva si solo cambian ajustes', () => {
+    expect(sameCheckContext(ctx, { ...ctx, payload: { kind: 'text', text: 'x' } })).toBe(true);
   });
 
-  it('sin comprobación todavía → manda la estimación', () => {
-    expect(combineScanStatus('ok', null)).toBe('ok');
-    expect(combineScanStatus('bad', null)).toBe('bad');
-  });
-
-  it('la comprobación puede empeorar la estimación', () => {
-    expect(combineScanStatus('ok', 'warn')).toBe('warn');
-    expect(combineScanStatus('ok', 'bad')).toBe('bad');
-    expect(combineScanStatus('warn', 'bad')).toBe('bad');
-  });
-
-  it('la comprobación nunca mejora la estimación (QA-001)', () => {
-    expect(combineScanStatus('bad', 'ok')).toBe('bad');
-    expect(combineScanStatus('warn', 'ok')).toBe('warn');
-    expect(combineScanStatus('bad', 'warn')).toBe('bad');
-  });
-
-  it('la comprobación anterior se descarta al cambiar imagen o enlace (QA-012)', () => {
-    const imgA = { id: 'a' };
-    const imgB = { id: 'b' };
-    const ctx = { image: imgA, text: 'https://example.com' };
+  it('se descarta al cambiar contenido, tipo, imagen o logo', () => {
     expect(sameCheckContext(null, ctx)).toBe(false);
-    // Mismo contenido (p. ej. solo se ha movido un slider) → se conserva.
-    expect(sameCheckContext(ctx, { image: imgA, text: 'https://example.com' })).toBe(true);
-    // Otra imagen (por identidad, aunque sea igual) → se descarta.
-    expect(sameCheckContext(ctx, { image: imgB, text: 'https://example.com' })).toBe(false);
-    expect(sameCheckContext(ctx, { image: { id: 'a' }, text: 'https://example.com' })).toBe(false);
-    expect(sameCheckContext(ctx, { image: null, text: 'https://example.com' })).toBe(false);
-    // Otro enlace → se descarta.
-    expect(sameCheckContext(ctx, { image: imgA, text: 'https://example.org' })).toBe(false);
-    // Sin imagen en ambos y mismo enlace → se conserva.
-    expect(sameCheckContext({ image: null, text: 'x' }, { image: null, text: 'x' })).toBe(true);
+    expect(sameCheckContext(ctx, { ...ctx, payload: { kind: 'text', text: 'y' } })).toBe(false);
+    expect(sameCheckContext(ctx, { ...ctx, symbology: 'aztec' })).toBe(false);
+    expect(sameCheckContext(ctx, { ...ctx, image: { id: 'a' } })).toBe(false);
+    expect(sameCheckContext(ctx, { ...ctx, image: null })).toBe(false);
+    expect(sameCheckContext(ctx, { ...ctx, logo: {} })).toBe(false);
   });
 
-  it('causa: configuración arriesgada frente a código denso / tamaño', () => {
-    expect(scanCause('ok', null)).toBeNull();
-    expect(scanCause('ok', 'ok')).toBeNull();
-    expect(scanCause('bad', 'ok')).toBe('config');
-    expect(scanCause('warn', null)).toBe('config');
-    expect(scanCause('ok', 'warn')).toBe('size');
-    expect(scanCause('ok', 'bad')).toBe('size');
+  it('compara los bytes por valor', () => {
+    const bytes = (...b: number[]): CheckContext => ({ ...ctx, payload: { kind: 'bytes', bytes: Uint8Array.from(b) } });
+    expect(sameCheckContext(bytes(1, 2), bytes(1, 2))).toBe(true);
+    expect(sameCheckContext(bytes(1, 2), bytes(1, 3))).toBe(false);
+    expect(sameCheckContext(bytes(1), ctx)).toBe(false);
   });
 });

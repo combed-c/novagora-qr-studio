@@ -19,7 +19,8 @@ interface Props<K extends string> {
   min: number;
   max: number;
   step: number;
-  format: SliderFormat;
+  /** Constante de módulo si es una función: una nueva en cada render rompería `memo`. */
+  format: SliderFormat | ((value: number) => string);
   value: number;
   defaultValue: number;
   disabled?: boolean;
@@ -53,7 +54,7 @@ function SliderInner<K extends string>({
   const [active, setActive] = useState(false);
 
   const pct = ((value - min) / (max - min)) * 100;
-  const text = formatSliderValue(value, format);
+  const text = typeof format === 'function' ? format(value) : formatSliderValue(value, format);
   const dirty = value !== defaultValue;
 
   const valueAt = (clientX: number) => {

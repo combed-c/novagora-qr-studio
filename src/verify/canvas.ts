@@ -20,8 +20,8 @@ const defaultFactory: CanvasFactory = (width, height) => {
 };
 
 let factory: CanvasFactory = defaultFactory;
-/** Lienzos reutilizados por tamaño "ancho×alto" (se vacía al cambiar la factoría). */
-let pool = new Map<string, CanvasLike>();
+/** Un único lienzo auxiliar que se redimensiona: los tamaños cambian con cada contenido. */
+let aux: CanvasLike | null = null;
 
 /**
  * Sustituye la factoría de lienzos auxiliares de verify (p. ej. @napi-rs/canvas en Node).
@@ -29,20 +29,15 @@ let pool = new Map<string, CanvasLike>();
  */
 export function setVerifyCanvasFactory(next: CanvasFactory | null): void {
   factory = next ?? defaultFactory;
-  pool = new Map();
+  aux = null;
 }
 
-/** Lienzo auxiliar de w×h reutilizable. Solo válido hasta el siguiente await. */
+/** Lienzo auxiliar de w×h. Se reutiliza: leer los píxeles antes de volver a pedirlo. */
 export function auxCanvas(width: number, height: number): CanvasLike {
-  const key = `${width}x${height}`;
-  let c = pool.get(key);
-  if (!c) {
-    c = factory(width, height);
-    if (c.width !== width) c.width = width;
-    if (c.height !== height) c.height = height;
-    pool.set(key, c);
-  }
-  return c;
+  aux ??= factory(width, height);
+  if (aux.width !== width) aux.width = width;
+  if (aux.height !== height) aux.height = height;
+  return aux;
 }
 
 export function get2d(canvas: CanvasLike, readFrequently = false): Ctx2D {

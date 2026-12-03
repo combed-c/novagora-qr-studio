@@ -1,101 +1,78 @@
 /**
  * Dibuja la vista previa con requestAnimationFrame: cualquier número de cambios
- * dentro del mismo frame produce UN solo renderQR con el estado más reciente.
+ * dentro del mismo frame produce UN solo renderCode con el trabajo más reciente.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { renderQR } from '../engine';
-import { PREVIEW_SIZE, type AppState, type Rect, type RenderResult } from '../types';
-import { errorMessage } from './format';
+import { renderCode } from '../engine/render/index';
+import { PREVIEW_SIZE, type CodeRenderResult } from '../types';
 import type { DragTarget } from './studioReducer';
-
-export interface PreviewGeometry {
-  /** Lado del canvas en px internos. */
-  size: number;
-  /** Área de datos en px internos. */
-  qrRect: Rect;
-  moduleCount: number;
-  tooLong: boolean;
-}
-
-export type PreviewPhase = 'loading' | 'ready' | 'error';
-
-export interface PreviewRenderInfo {
-  phase: PreviewPhase;
-  geometry: PreviewGeometry | null;
-  error: string | null;
-}
+import type { CodeJob } from './useCodeView';
 
 interface Options {
   canvas: HTMLCanvasElement | null;
-  app: AppState;
+  job: CodeJob | null;
   activeDrag: DragTarget | null;
-  /** Se rellena con el último RenderResult (lo usa el arrastre para mapear coordenadas). */
-  resultRef: RefObject<RenderResult | null>;
-  onRendered: (result: RenderResult | null, app: AppState, error?: unknown) => void;
+  /** Se rellena con el último resultado (lo usa el arrastre para mapear coordenadas). */
+  resultRef: RefObject<CodeRenderResult | null>;
+  onRendered: (job: CodeJob, result: CodeRenderResult) => void;
 }
 
-function sameGeometry(a: PreviewGeometry | null, b: PreviewGeometry): boolean {
+export interface PreviewRender {
+  /** Medidas del último dibujo (null si aún no hay ninguno). */
+  geometry: CodeRenderResult | null;
+  /** Trabajo que no se ha podido dibujar. */
+  failed: CodeJob | null;
+}
+
+function sameGeometry(a: CodeRenderResult | null, b: CodeRenderResult): boolean {
   return (
     !!a &&
-    a.size === b.size &&
-    a.moduleCount === b.moduleCount &&
-    a.tooLong === b.tooLong &&
-    a.qrRect.x === b.qrRect.x &&
-    a.qrRect.y === b.qrRect.y &&
-    a.qrRect.size === b.qrRect.size
+    a.width === b.width &&
+    a.height === b.height &&
+    a.codeRect.x === b.codeRect.x &&
+    a.codeRect.y === b.codeRect.y &&
+    a.codeRect.width === b.codeRect.width &&
+    a.codeRect.height === b.codeRect.height
   );
 }
 
-export function usePreviewRenderer({
-  canvas,
-  app,
-  activeDrag,
-  resultRef,
-  onRendered,
-}: Options): PreviewRenderInfo {
-  const [phase, setPhase] = useState<PreviewPhase>('loading');
-  const [geometry, setGeometry] = useState<PreviewGeometry | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export function usePreviewRenderer({ canvas, job, activeDrag, resultRef, onRendered }: Options): PreviewRender {
+  const [geometry, setGeometry] = useState<CodeRenderResult | null>(null);
+  const [failed, setFailed] = useState<CodeJob | null>(null);
 
-  const latest = useRef({ canvas, app, activeDrag, onRendered });
+  const latest = useRef({ canvas, job, activeDrag, onRendered });
   const frame = useRef(0);
+  /** Último trabajo dibujado y dónde: si el lienzo se remonta sin código nuevo, se repite. */
+  const drawn = useRef<{ canvas: HTMLCanvasElement; job: CodeJob } | null>(null);
 
   useLayoutEffect(() => {
-    latest.current = { canvas, app, activeDrag, onRendered };
+    latest.current = { canvas, job, activeDrag, onRendered };
   });
 
   useEffect(() => {
-    if (!canvas || frame.current) return; // ya hay un frame pendiente: leerá el estado más reciente
+    if (!canvas || frame.current) return; // ya hay un frame pendiente: leerá lo más reciente
     frame.current = requestAnimationFrame(() => {
       frame.current = 0;
       const cur = latest.current;
-      if (!cur.canvas) return;
+      const target = cur.job ?? (drawn.current?.canvas === cur.canvas ? null : drawn.current?.job);
+      if (!cur.canvas || !target) return;
       try {
-        const result = renderQR(cur.canvas, cur.app, cur.app.output.scale, {
+        const result = renderCode(cur.canvas, target.matrix, target.input, {
           size: PREVIEW_SIZE,
           preview: true,
           activeDrag: cur.activeDrag,
         });
+        drawn.current = { canvas: cur.canvas, job: target };
         resultRef.current = result;
-        const next: PreviewGeometry = {
-          size: result.size,
-          qrRect: result.qrRect,
-          moduleCount: result.moduleCount,
-          tooLong: result.tooLong,
-        };
-        setGeometry((prev) => (sameGeometry(prev, next) ? prev : next));
-        setPhase('ready');
-        setError(null);
-        cur.onRendered(result, cur.app);
+        setGeometry((prev) => (sameGeometry(prev, result) ? prev : result));
+        setFailed(null);
+        if (cur.job) cur.onRendered(cur.job, result);
       } catch (err) {
-        resultRef.current = null;
-        setPhase('error');
-        setError(errorMessage(err));
-        cur.onRendered(null, cur.app, err);
-        if (import.meta.env.DEV) console.error('[preview] renderQR falló', err);
+        setFailed(target);
+        if (import.meta.env.DEV) console.error('[preview] renderCode falló', err);
       }
     });
-  }, [canvas, app, activeDrag, resultRef]);
+  }, [canvas, job, activeDrag, resultRef]);
 
   useEffect(
     () => () => {
@@ -105,5 +82,5 @@ export function usePreviewRenderer({
     [],
   );
 
-  return { phase, geometry, error };
+  return { geometry, failed };
 }
