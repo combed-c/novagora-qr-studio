@@ -35,6 +35,15 @@ describe('contacto vCard', () => {
     );
   });
 
+  it.each(['\r\n', '\n', '\v', '\f', '\u0085', '\u2028', '\u2029'])(
+    'un separador de línea pegado (%j) no abre otro campo',
+    (sep) => {
+      const injected = `x${sep}TEL:+34900000000`;
+      const vcard = encoded('contact', { firstName: injected, note: injected });
+      expect(vcard.split(/[\r\n\v\f\u0085\u2028\u2029]+/).filter((l) => l.startsWith('TEL'))).toEqual([]);
+    },
+  );
+
   it('mínimo: solo nombre, sin líneas vacías', () => {
     expect(encoded('contact', { firstName: ' Ana ' })).toBe(
       'BEGIN:VCARD\r\nVERSION:3.0\r\nN:;Ana;;;\r\nFN:Ana\r\nEND:VCARD',

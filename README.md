@@ -67,7 +67,7 @@ Crea un `Symbology` en `src/engine/symbologies/` (codificador, mapa de módulos 
 
 ## Personalizar la marca
 
-Todos los textos y enlaces de marca están en un único archivo: [`src/config/brand.ts`](src/config/brand.ts). Ahí puedes cambiar el nombre, el titular, la descripción (se inyecta en el `<title>` y la meta description de `index.html` durante el build), los enlaces de la cabecera, el enlace de apoyo opcional y el prefijo de los archivos descargados.
+Todos los textos y enlaces de marca están en un único archivo: [`src/config/brand.ts`](src/config/brand.ts). Ahí puedes cambiar el nombre, el titular, la descripción (se inyecta en el `<title>` y la meta description de `index.html` durante el build), el enlace de la cabecera, el enlace de apoyo opcional y el prefijo de los archivos descargados.
 
 ## Despliegue
 

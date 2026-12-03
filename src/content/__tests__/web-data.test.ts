@@ -37,6 +37,10 @@ describe('enlace', () => {
     ['/home/ana/a.pdf', /tu equipo/],
     ['\\\\servidor\\a.pdf', /tu equipo/],
     ['javascript:alert(1)', /no abren/],
+    ['javascript:1/alert(1)', /no abren/],
+    ['intent://x#Intent;scheme=foo;end', /no abren/],
+    ['search-ms:query=x', /no abren/],
+    ['ms-msdt:/id', /no abren/],
   ])('rechaza %j', (input, message) => {
     expect(errorsOf('url', { url: input }).url).toMatch(message);
   });

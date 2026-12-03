@@ -60,12 +60,6 @@
   }
 }
 
-@media (max-width: 379.98px) {
-  .wordmark__name {
-    display: none;
-  }
-}
-
 /* ---------- Herramienta ---------- */
 .tool {
   display: grid;

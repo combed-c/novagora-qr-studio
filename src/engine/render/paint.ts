@@ -65,7 +65,10 @@ export function canvasFill(ctx: CanvasRenderingContext2D, p: Paint, box: Box): s
 /** Definición SVG del degradado; null si la pintura es sólida. */
 export function svgGradient(p: Paint, box: Box, id: string): string | null {
   if (p.kind === 'solid') return null;
-  const stops = `<stop offset="0" stop-color="${p.from}"/><stop offset="1" stop-color="${p.to}"/>`;
+  // Va dentro de un atributo: solo colores válidos, venga de donde venga la pintura.
+  const from = normalizeHex(p.from) ?? BLACK;
+  const to = normalizeHex(p.to) ?? BLACK;
+  const stops = `<stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/>`;
   if (p.kind === 'linear') {
     const [x1, y1, x2, y2] = linearEnds(p.angle, box).map(num);
     return (

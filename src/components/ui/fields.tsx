@@ -41,6 +41,9 @@ function controlProps({ id, help, error, required, onBlur }: FieldProps) {
 
 const PLAIN_TEXT = { autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'off', spellCheck: false } as const;
 
+/** El valor es de otra red: que los gestores de contraseñas no ofrezcan guardarlo. */
+const NO_PASSWORD_MANAGER = { 'data-1p-ignore': true, 'data-lpignore': 'true', 'data-bwignore': true } as const;
+
 /** Error con icono. */
 export function FieldError({ id, children }: { id?: string; children: ReactNode }) {
   return (
@@ -102,6 +105,7 @@ export function PasswordField({ value, onChange, ...field }: ValueProps) {
         <input
           {...controlProps(field)}
           {...PLAIN_TEXT}
+          {...NO_PASSWORD_MANAGER}
           className="field__input field__input--password"
           type={visible ? 'text' : 'password'}
           value={value}
@@ -130,6 +134,7 @@ export function TextAreaField({ value, onChange, placeholder, ...field }: TextPr
         className="field__input field__input--area"
         rows={3}
         autoComplete="off"
+        spellCheck={false} // el corrector «mejorado» de algunos navegadores envía el texto a sus servidores
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}

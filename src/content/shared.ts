@@ -14,7 +14,7 @@ export const raw = (values: FieldValues, name: string): string =>
 
 /** Campo de una línea: sin espacios en los extremos ni saltos pegados por accidente. */
 export const line = (values: FieldValues, name: string): string =>
-  raw(values, name).replace(/\s*[\r\n]+\s*/g, ' ').trim();
+  raw(values, name).replace(/\s*[\r\n\v\f\u0085\u2028\u2029]+\s*/g, ' ').trim();
 
 /** Campo de varias líneas: saltos unificados a \n y extremos recortados. */
 export const block = (values: FieldValues, name: string): string =>
@@ -26,9 +26,12 @@ export const checked = (values: FieldValues, name: string): boolean => values[na
 export const errorIn = (name: string, message: string | null): FieldErrors =>
   message ? { [name]: message } : {};
 
-/** Valor de texto de vCard 3.0 (RFC 2426 §4) e iCalendar (RFC 5545 §3.3.11). */
+/**
+ * Valor de texto de vCard 3.0 (RFC 2426 §4) e iCalendar (RFC 5545 §3.3.11). Cuenta como salto
+ * cualquier separador de línea, para que un valor pegado no pueda abrir otro campo.
+ */
 export const escapeVText = (s: string): string =>
-  s.replace(/[\\;,]/g, '\\$&').replace(/\r\n?|\n/g, '\\n');
+  s.replace(/[\\;,]/g, '\\$&').replace(/\r\n?|[\n\v\f\u0085\u2028\u2029]/g, '\\n');
 
 /* ---------- Teléfonos ---------- */
 
@@ -81,6 +84,10 @@ const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 const HOST_PORT_RE = /^(?!(?:tel|sms|smsto):)[^\s:/]+:\d+(?:[/?#]|$)/i;
 const LOCAL_PATH_RE = /^(?:[a-z]:[\\/]|file:|blob:|\\\\|~?\/(?!\/))/i;
 
+/** Ejecutan código o abren partes del sistema en vez de una página. */
+const UNSAFE_SCHEME_RE =
+  /^(?:javascript|vbscript|data|about|view-source|intent|android-app|search-ms|shell|ms-[a-z-]+):/i;
+
 const hasScheme = (s: string): boolean => SCHEME_RE.test(s) && !HOST_PORT_RE.test(s);
 
 function isParsable(url: string): boolean {
@@ -110,7 +117,7 @@ export function urlError(input: string, webOnly: boolean): string | null {
   if (/\s/.test(t)) {
     return 'El enlace tiene espacios. Quítalos o cópialo otra vez desde la barra del navegador.';
   }
-  if (/^(?:javascript|vbscript|data):/i.test(t)) {
+  if (UNSAFE_SCHEME_RE.test(t)) {
     return 'Los móviles no abren ese tipo de enlace. Usa uno que empiece por https://.';
   }
   const url = normalizeUrl(t);

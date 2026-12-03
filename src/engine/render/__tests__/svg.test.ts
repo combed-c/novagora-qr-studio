@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodeMatrix, RenderInput } from '../../../types';
 import { syntheticPortrait } from '../../__tests__/helpers';
 import { exportCode, getCodeSize } from '../index';
+import { svgGradient } from '../paint';
 import {
   diff,
   inputWith,
@@ -97,4 +98,10 @@ describe('contenido del SVG', () => {
     const raster = await rasterSvg(await svgOf(m, input));
     expect(pixels(raster)[3]).toBe(0);
   });
+});
+
+it('un color de degradado no puede inyectar marcado', () => {
+  const evil = '"/><script>alert(1)</script>';
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  expect(svgGradient({ kind: 'linear', from: evil, to: evil, angle: 0 }, box, 'g')).not.toContain('script');
 });
